@@ -1,0 +1,8 @@
+<% layout("layouts/boilerplate") %>
+<h1>Log in</h1>
+<form class="form" method="POST" action="/login">
+    <label>Username <input name="username" autocomplete="username" required></label>
+    <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn">Log in</button>
+    <p>New here? <a href="/signup">Sign up</a></p>
+</form>

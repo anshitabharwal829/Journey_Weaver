@@ -1,0 +1,41 @@
+<% layout("layouts/boilerplate") %>
+<h1>Explore stays</h1>
+
+<form class="filters" method="GET" action="/journeys">
+    <input type="search" name="q" value="<%= filters.q %>" placeholder="Search title, city or country" aria-label="Search">
+    <select name="category" aria-label="Category">
+        <option value="">All categories</option>
+        <% for (const category of categories) { %>
+            <option <%= filters.category === category ? "selected" : "" %>><%= category %></option>
+        <% } %>
+    </select>
+    <input type="number" name="min" min="0" value="<%= filters.min ?? '' %>" placeholder="Min price" aria-label="Minimum price">
+    <input type="number" name="max" min="0" value="<%= filters.max ?? '' %>" placeholder="Max price" aria-label="Maximum price">
+    <select name="sort" aria-label="Sort by">
+        <option value="newest">Newest</option>
+        <option value="price_asc" <%= filters.sort === "price_asc" ? "selected" : "" %>>Price: low to high</option>
+        <option value="price_desc" <%= filters.sort === "price_desc" ? "selected" : "" %>>Price: high to low</option>
+    </select>
+    <button class="btn">Search</button>
+    <a href="/journeys">Clear</a>
+</form>
+
+<p class="muted"><%= total %> <%= total === 1 ? "stay" : "stays" %> found</p>
+
+<% if (!allListings.length) { %>
+    <p class="empty">Nothing matches yet. Try clearing the filters.</p>
+<% } else { %>
+    <div class="grid">
+        <% for (const listing of allListings) { %>
+            <%- include("../includes/card", { listing }) %>
+        <% } %>
+    </div>
+<% } %>
+
+<% if (pages > 1) { %>
+    <nav class="pagination" aria-label="Pages">
+        <% if (page > 1) { %><a class="btn btn-outline" href="/journeys?<%= params %>&page=<%= page - 1 %>">Previous</a><% } %>
+        <span>Page <%= page %> of <%= pages %></span>
+        <% if (page < pages) { %><a class="btn btn-outline" href="/journeys?<%= params %>&page=<%= page + 1 %>">Next</a><% } %>
+    </nav>
+<% } %>

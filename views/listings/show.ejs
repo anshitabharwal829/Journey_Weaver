@@ -1,0 +1,79 @@
+<% layout("layouts/boilerplate") %>
+<% const isOwner = currUser && listing.owner && listing.owner._id.equals(currUser._id); %>
+
+<h1><%= listing.title %></h1>
+<p class="muted">
+    <%= listing.location %>, <%= listing.country %> · <%= listing.category %>
+    <% if (average !== null) { %> · ★ <%= average.toFixed(1) %>/10 (<%= listing.reviews.length %>)<% } %>
+</p>
+<img class="hero" src="<%= listing.image?.url || placeholder %>" alt="<%= listing.title %>">
+
+<div class="columns">
+    <section>
+        <p class="muted">Hosted by <%= listing.owner?.username ?? "unknown" %></p>
+        <p class="description"><%= listing.description %></p>
+
+        <div class="actions">
+            <% if (currUser) { %>
+                <% const saved = currUser.wishlist.some((id) => id.equals(listing._id)); %>
+                <form method="POST" action="/journeys/<%= listing._id %>/wishlist">
+                    <button class="btn btn-outline"><%= saved ? "♥ Saved" : "♡ Save" %></button>
+                </form>
+            <% } %>
+            <% if (isOwner) { %>
+                <a class="btn" href="/journeys/<%= listing._id %>/edit">Edit</a>
+                <form method="POST" action="/journeys/<%= listing._id %>?_method=DELETE" data-confirm="Delete this listing?">
+                    <button class="btn btn-danger">Delete</button>
+                </form>
+            <% } %>
+        </div>
+    </section>
+
+    <aside class="panel">
+        <h2><%= money(listing.price) %> <small>/ night</small></h2>
+        <% if (isOwner) { %>
+            <p class="muted">This is your listing. See reservations on your <a href="/profile">profile</a>.</p>
+        <% } else if (!currUser) { %>
+            <p><a href="/login">Log in</a> to book this stay.</p>
+        <% } else { %>
+            <form class="form" method="POST" action="/journeys/<%= listing._id %>/bookings" id="booking-form" data-price="<%= listing.price %>">
+                <label>Check-in <input type="date" name="booking[checkIn]" min="<%= minDate %>" required></label>
+                <label>Check-out <input type="date" name="booking[checkOut]" min="<%= minDate %>" required></label>
+                <p id="booking-total" class="muted" aria-live="polite">Up to <%= maxNights %> nights.</p>
+                <button class="btn">Book now</button>
+                <p class="muted">No payment is taken.</p>
+            </form>
+        <% } %>
+        <% if (bookedRanges.length) { %>
+            <h3>Already booked (nights of)</h3>
+            <ul>
+                <% for (const range of bookedRanges) { %>
+                    <li><%= formatDate(range.from) %><% if (range.to > range.from) { %> – <%= formatDate(range.to) %><% } %></li>
+                <% } %>
+            </ul>
+        <% } %>
+    </aside>
+</div>
+
+<section>
+    <h2>Reviews</h2>
+    <% if (currUser && !isOwner) { %>
+        <form class="form" method="POST" action="/journeys/<%= listing._id %>/reviews">
+            <label>Rating (1–10) <input type="number" name="review[rating]" min="1" max="10" value="8" required></label>
+            <label>Comment <textarea name="review[comment]" rows="3" maxlength="1000" required></textarea></label>
+            <button class="btn">Add review</button>
+        </form>
+    <% } %>
+    <% if (!listing.reviews.length) { %><p class="empty">No reviews yet.</p><% } %>
+    <% for (const review of listing.reviews) { %>
+        <article class="panel review">
+            <strong><%= review.author?.username ?? "Former user" %></strong> · ★ <%= review.rating %>/10
+            <p><%= review.comment %></p>
+            <% if (currUser && review.author && review.author._id.equals(currUser._id)) { %>
+                <form method="POST" action="/journeys/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE" data-confirm="Delete your review?">
+                    <button class="btn btn-danger">Delete</button>
+                </form>
+            <% } %>
+        </article>
+    <% } %>
+</section>

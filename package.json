@@ -1,16 +1,19 @@
 {
-  "name": "majorproject",
+  "name": "journey-weaver",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node app.js",
+    "dev": "node --watch app.js",
+    "seed": "node init/seed.js",
+    "test": "node --test test/app.test.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "Browse, list, review and book places to stay",
   "dependencies": {
-    "cloudinary": "^1.41.3",
+    "cloudinary": "^2.11.0",
     "connect-flash": "^0.1.1",
     "cookie-parser": "^1.4.7",
     "ejs": "^3.1.10",
@@ -21,9 +24,11 @@
     "method-override": "^3.0.0",
     "mongoose": "^8.15.2",
     "multer": "^2.0.1",
-    "multer-storage-cloudinary": "^4.0.0",
     "passport": "^0.7.0",
     "passport-local": "^1.0.0",
     "passport-local-mongoose": "^8.0.0"
+  },
+  "engines": {
+    "node": ">=20.12"
   }
 }

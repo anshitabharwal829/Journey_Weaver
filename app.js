@@ -1,145 +1,111 @@
+try {
+    process.loadEnvFile();
+} catch (err) {
+    if (err.code !== "ENOENT") throw err; // .env is optional
+}
+
 const express = require("express");
 const app = express();
 const mongoose = require("mongoose");
-const Listing = require("C:/MajorProject/models/listing.js");
 const path = require("path");
 const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate");
-const wrapAsync = require("C:/MajorProject/utils/wrapAsync.js");
-const ExpressError = require("C:/MajorProject/utils/ExpressError.js");
-const { listingSchema, reviewSchema } = require("./schema.js");
 const session = require("express-session");
-const flash= require("connect-flash");
-const passport= require("passport");
+const flash = require("connect-flash");
+const passport = require("passport");
 const LocalStrategy = require("passport-local");
-const User= require("./models/user.js");
-const Review = require("./models/review.js");
 
+const User = require("./models/user.js");
+const listingRouter = require("./routes/listing.js");
+const bookingRouter = require("./routes/booking.js");
+const userRouter = require("./routes/user.js");
+const ExpressError = require("./utils/ExpressError.js");
+const constants = require("./utils/constants.js");
+const dates = require("./utils/dates.js");
+const { uploadsEnabled } = require("./cloudConfig.js");
 
+const PORT = process.env.PORT || 1234;
+const MONGO_URL = process.env.MONGO_URL || "mongodb://127.0.0.1:27017/Journey_Weaver";
+const isProduction = process.env.NODE_ENV === "production";
 
-const reviewRouter = require("C:/MajorProject/models/review.js");
-const listingRouter = require("./routes/listing.js")
-const userRouter = require("C:/MajorProject/routes/user.js");
+if (isProduction && !process.env.SESSION_SECRET) {
+    throw new Error("SESSION_SECRET must be set in production");
+}
 
+app.engine("ejs", ejsMate);
+app.set("view engine", "ejs");
+app.set("views", path.join(__dirname, "views"));
+app.use(express.urlencoded({ extended: true }));
+app.use(methodOverride("_method"));
+app.use(express.static(path.join(__dirname, "public")));
 
+if (isProduction) app.set("trust proxy", 1);
 
-const sessionOptions = {
-    secret: "my_super_secret_code",
+app.use(session({
+    secret: process.env.SESSION_SECRET || "dev_only_secret",
     resave: false,
-    saveUninitialized: true,
+    saveUninitialized: false,
     cookie: {
-        expires: Date.now() + 1000 * 60 * 60 * 24 * 7,    // 7-> days, 24-> hours, 60-> minutes, 60-> seconds, 1000-> miliseconds
-        maxAge: 1000 * 60 * 60 * 24 * 7,
-        httpOnly: true
+        maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+        httpOnly: true,
+        sameSite: "lax", // blocks cross-site form posts
+        secure: isProduction,
     },
-};
-
-app.get("/", (req, res) => {
-    res.send("Hello, I am root");
-});
-
-app.use(session(sessionOptions));
+}));
 app.use(flash());
 
 app.use(passport.initialize());
 app.use(passport.session());
 passport.use(new LocalStrategy(User.authenticate()));
-
 passport.serializeUser(User.serializeUser());
 passport.deserializeUser(User.deserializeUser());
 
-app.use((req, res, next)=>{
+Object.assign(app.locals, {
+    categories: constants.CATEGORIES,
+    placeholder: constants.DEFAULT_IMAGE,
+    maxNights: constants.MAX_NIGHTS,
+    formatDate: dates.format,
+    money: (value) => `₹${value.toLocaleString("en-IN")}`,
+    uploadsEnabled,
+});
+
+app.use((req, res, next) => {
     res.locals.success = req.flash("success");
     res.locals.error = req.flash("error");
-    res.locals.currUser= req.user;
+    res.locals.currUser = req.user;
+    res.locals.currentUrl = req.originalUrl;
     next();
 });
 
-
-const MONGO_URL = "mongodb://127.0.0.1:27017/Journey_Weaver";
-
-main().then(() => {
-    console.log("Connected to DB");
-}).catch(err => {
-    console.log(err);
-});
-async function main() {
-    await mongoose.connect(MONGO_URL);
-}
-
-app.set("view engine", "ejs");
-app.set("views", path.join(__dirname, "views"));
-app.use(express.urlencoded({ extended: true }));
-app.use(methodOverride("_method"));
-app.engine('ejs', ejsMate);
-app.use(express.static(path.join(__dirname, "public")));
-
-
-
-
-const validateListing = (req, res, next) => {
-    let { error } = listingSchema.validate(req.body);
-    if (error) {
-        let errMsg = error.details.map((el) => el.message).join(",");
-        throw new ExpressError(400, errMsg);
-    } else {
-        next();
-    }
-};
-
-const validateReview = (req, res, next) => {
-    let { error } = reviewSchema.validate(req.body);
-    if (error) {
-        let errMsg = error.details.map((el) => el.message).join(",");
-        throw new ExpressError(400, errMsg);
-    } else {
-        next();
-    }
-};
-
-
-app.use("/listings", listingRouter);
+app.get("/", (req, res) => res.redirect("/journeys"));
+app.use("/journeys", listingRouter);
+app.use("/bookings", bookingRouter);
 app.use("/", userRouter);
 
+app.use((req, res, next) => next(new ExpressError(404, "Page not found")));
 
-app.get("/listings", async (req, res) => {
-    const allListings = await Listing.find({});
-    res.render("listings/index", { allListings });
+app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+    const status = err.statusCode || err.status || 500;
+    if (status >= 500) console.error(err);
+    res.status(status).render("error", {
+        title: "Something went wrong",
+        status,
+        message: status >= 500 ? "Something went wrong on our side." : err.message,
+    });
 });
 
+async function main() {
+    await mongoose.connect(MONGO_URL);
+    console.log("Connected to DB");
+    app.listen(PORT, () => console.log(`Server is listening on http://localhost:${PORT}`));
+}
 
-//Review route
-//Post route
+if (require.main === module) {
+    main().catch((err) => {
+        console.error("Could not start:", err.message);
+        process.exit(1);
+    });
+}
 
-
-
-app.post("/listings/:id/reviews", isLoggedIn, validateReview, wrapAsync(async (req, res) => {
-    const listing = await Listing.findById(req.params.id);
-    const review = new Review(req.body.review);
-    review.author = req.user._id; // ✅ THIS IS ESSENTIAL
-    listing.reviews.push(review);
-    await review.save();
-    await listing.save();
-    req.flash("success", "Review added!");
-    res.redirect(`/listings/${listing._id}`);
-}));
-
-
-//Delete Review Route
-app.delete("/listings/:id/reviews/:reviewId", wrapAsync(async (req, res) => {
-    let { id, reviewId } = req.params;
-
-    await Listing.findByIdAndUpdate(id, { $pull: { reviews: reviewId } });
-    await Review.findByIdAndDelete(reviewId);
-
-    req.flash("success", "Deleted review ");
-
-    res.redirect(`/listings/${id}`);
-}));
-
-
-
-app.listen(8080, () => {
-    console.log("Server is listening....");
-});
-
+module.exports = app;

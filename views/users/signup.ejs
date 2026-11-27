@@ -1,0 +1,9 @@
+<% layout("layouts/boilerplate") %>
+<h1>Create an account</h1>
+<form class="form" method="POST" action="/signup">
+    <label>Username (letters and numbers) <input name="username" minlength="3" maxlength="30" pattern="[A-Za-z0-9]+" autocomplete="username" required></label>
+    <label>Email <input type="email" name="email" autocomplete="email" required></label>
+    <label>Password (at least 8 characters) <input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+    <button class="btn">Sign up</button>
+    <p>Already have an account? <a href="/login">Log in</a></p>
+</form>

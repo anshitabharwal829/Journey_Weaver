@@ -1,0 +1,11 @@
+<% layout("layouts/boilerplate") %>
+<h1>My wishlist</h1>
+<% if (!listings.length) { %>
+    <p class="empty">Nothing saved yet. Tap ♡ on any stay.</p>
+<% } else { %>
+    <div class="grid">
+        <% for (const listing of listings) { %>
+            <%- include("../includes/card", { listing }) %>
+        <% } %>
+    </div>
+<% } %>

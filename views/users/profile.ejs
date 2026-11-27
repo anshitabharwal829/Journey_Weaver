@@ -1,0 +1,34 @@
+<% layout("layouts/boilerplate") %>
+<h1><%= currUser.username %></h1>
+<p class="muted"><%= currUser.email %></p>
+
+<h2>Upcoming reservations at your places</h2>
+<% if (!reservations.length) { %><p class="empty">No upcoming reservations.</p><% } %>
+<% for (const booking of reservations) { %>
+    <article class="panel">
+        <strong><%= booking.listing?.title %></strong><br>
+        <%= formatDate(booking.checkIn) %> → <%= formatDate(booking.checkOut) %> · <%= money(booking.totalPrice) %><br>
+        <span class="muted">Guest: <%= booking.guest?.username %> (<%= booking.guest?.email %>)</span>
+    </article>
+<% } %>
+
+<h2>Your listings</h2>
+<% if (!myListings.length) { %>
+    <p class="empty">You haven't listed anything. <a href="/journeys/new">Add one</a>.</p>
+<% } else { %>
+    <div class="grid">
+        <% for (const listing of myListings) { %>
+            <%- include("../includes/card", { listing }) %>
+        <% } %>
+    </div>
+<% } %>
+
+<h2>Your reviews</h2>
+<% if (!myReviews.length) { %><p class="empty">No reviews written yet.</p><% } %>
+<% for (const review of myReviews) { %>
+    <article class="panel">
+        <% if (review.listing) { %><a href="/journeys/<%= review.listing._id %>"><%= review.listing.title %></a> · <% } %>
+        ★ <%= review.rating %>/10
+        <p><%= review.comment %></p>
+    </article>
+<% } %>

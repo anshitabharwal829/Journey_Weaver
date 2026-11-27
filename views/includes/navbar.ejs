@@ -1,0 +1,18 @@
+<nav class="navbar">
+    <a class="brand" href="/journeys">🧭 Journey Weaver</a>
+    <div class="nav-links">
+        <a href="/journeys">Explore</a>
+        <% if (currUser) { %>
+            <a href="/journeys/new">Add listing</a>
+            <a href="/bookings">My trips</a>
+            <a href="/wishlist">Wishlist</a>
+            <a href="/profile"><%= currUser.username %></a>
+            <form method="POST" action="/logout">
+                <button class="btn btn-outline">Log out</button>
+            </form>
+        <% } else { %>
+            <a href="/login">Log in</a>
+            <a class="btn" href="/signup">Sign up</a>
+        <% } %>
+    </div>
+</nav>

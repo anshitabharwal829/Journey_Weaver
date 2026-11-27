@@ -1,0 +1,23 @@
+<% layout("layouts/boilerplate") %>
+<h1>My trips</h1>
+<% if (!bookings.length) { %>
+    <p class="empty">No trips yet. <a href="/journeys">Find a stay</a>.</p>
+<% } %>
+<% for (const booking of bookings) { %>
+    <article class="panel trip">
+        <div>
+            <% if (booking.listing) { %>
+                <h3><a href="/journeys/<%= booking.listing._id %>"><%= booking.listing.title %></a></h3>
+            <% } else { %>
+                <h3>Listing removed</h3>
+            <% } %>
+            <p><%= formatDate(booking.checkIn) %> → <%= formatDate(booking.checkOut) %></p>
+            <p><strong><%= money(booking.totalPrice) %></strong> · <span class="tag"><%= booking.status %></span></p>
+        </div>
+        <% if (booking.status === "confirmed" && booking.checkIn > today) { %>
+            <form method="POST" action="/bookings/<%= booking._id %>?_method=DELETE" data-confirm="Cancel this booking?">
+                <button class="btn btn-danger">Cancel</button>
+            </form>
+        <% } %>
+    </article>
+<% } %>

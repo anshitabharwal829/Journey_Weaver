@@ -1,0 +1,18 @@
+<article class="card">
+    <a href="/journeys/<%= listing._id %>">
+        <img src="<%= listing.image?.url || placeholder %>" alt="<%= listing.title %>" loading="lazy">
+        <div class="card-body">
+            <span class="tag"><%= listing.category %></span>
+            <h3><%= listing.title %></h3>
+            <p class="muted"><%= listing.location %>, <%= listing.country %></p>
+            <p><strong><%= money(listing.price) %></strong> / night</p>
+        </div>
+    </a>
+    <% if (currUser) { %>
+        <% const saved = currUser.wishlist.some((id) => id.equals(listing._id)); %>
+        <form class="heart" method="POST" action="/journeys/<%= listing._id %>/wishlist">
+            <input type="hidden" name="returnTo" value="<%= currentUrl %>">
+            <button aria-label="<%= saved ? 'Remove from wishlist' : 'Save to wishlist' %>" aria-pressed="<%= saved %>"><%= saved ? "♥" : "♡" %></button>
+        </form>
+    <% } %>
+</article>

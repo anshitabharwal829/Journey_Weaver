@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= title %> | Journey Weaver</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <%- include("../includes/navbar") %>
+    <main class="container">
+        <% for (const message of success) { %>
+            <div class="flash flash-success" role="status"><%= message %></div>
+        <% } %>
+        <% for (const message of error) { %>
+            <div class="flash flash-error" role="alert"><%= message %></div>
+        <% } %>
+        <%- body %>
+    </main>
+    <footer class="footer">&copy; <%= new Date().getFullYear() %> Journey Weaver</footer>
+    <script src="/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<% layout("layouts/boilerplate") %>
+<% const action = listing ? `/journeys/${listing._id}?_method=PUT` : "/journeys"; %>
+<h1><%= title %></h1>
+
+<form class="form" method="POST" action="<%= action %>" <% if (uploadsEnabled) { %>enctype="multipart/form-data"<% } %>>
+    <label>Title
+        <input name="listing[title]" maxlength="100" required value="<%= listing?.title %>">
+    </label>
+    <label>Description
+        <textarea name="listing[description]" rows="5" maxlength="2000" required><%= listing?.description %></textarea>
+    </label>
+    <label>Category
+        <select name="listing[category]" required>
+            <% for (const category of categories) { %>
+                <option <%= (listing?.category ?? "Other") === category ? "selected" : "" %>><%= category %></option>
+            <% } %>
+        </select>
+    </label>
+    <label>Price per night (₹)
+        <input type="number" name="listing[price]" min="0" step="1" required value="<%= listing?.price %>">
+    </label>
+    <label>Location
+        <input name="listing[location]" maxlength="100" required value="<%= listing?.location %>">
+    </label>
+    <label>Country
+        <input name="listing[country]" maxlength="60" required value="<%= listing?.country %>">
+    </label>
+    <% if (uploadsEnabled) { %>
+        <label>Upload a photo (JPG, PNG or WebP, up to 5 MB)
+            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+        </label>
+    <% } %>
+    <label><%= uploadsEnabled ? "Or paste an image URL" : "Image URL" %>
+        <input type="url" name="listing[image][url]" placeholder="<%= listing ? 'Leave blank to keep the current picture' : 'https://… (optional)' %>">
+    </label>
+    <button class="btn"><%= listing ? "Save changes" : "Create listing" %></button>
+</form>
